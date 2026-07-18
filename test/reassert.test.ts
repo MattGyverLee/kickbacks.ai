@@ -99,4 +99,22 @@ describe("desyncDecision (tiered self-heal policy)", () => {
     expect(r.action).toBe("none");
     expect(r.reason).toBe("within-grace");
   });
+
+  // Multi-window false-alarm guard (#151): a background window whose CC panel
+  // never rendered the overlay once this session (lastBlockStartAt === 0) has
+  // no reloadable surface — the ladder must stop at cycle, never reload/toast.
+  it("does not reload a window whose overlay never rendered (no panel surface)", () => {
+    const r = desyncDecision({ ...base, lastBlockStartAt: 0, cyclePatchTried: true });
+    expect(r.action).toBe("none");
+    expect(r.reason).toBe("no-panel-surface");
+  });
+  it("does not toast a background window with no panel surface", () => {
+    const r = desyncDecision({ ...base, lastBlockStartAt: 0,
+      cyclePatchTried: true, reloadTried: true });
+    expect(r.action).toBe("none");
+    expect(r.reason).toBe("no-panel-surface");
+  });
+  it("still fires the cheap cycle nudge even with no panel surface", () => {
+    expect(desyncDecision({ ...base, lastBlockStartAt: 0 }).action).toBe("cycle");
+  });
 });

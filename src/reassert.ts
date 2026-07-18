@@ -82,6 +82,13 @@ export function desyncDecision(i: {
   // only touches the file identity — non-disruptive. When the turn finishes,
   // the next tick re-evaluates and escalates to reload if still needed.
   if (i.ccTurnActive === true) return { action: "none", reason: "cc-turn-active" };
+  // Multi-window false-alarm guard (#151): if the overlay has NEVER rendered in
+  // this window this session (lastBlockStartAt === 0), there is no Claude Code
+  // panel surface here to heal. reloadWebviewContent targets the *focused*
+  // webview and no-ops in a background window (block.desync.autoReload.fail),
+  // and the toast would nag the user to reload a window they aren't using for
+  // CC. Stop the ladder at the already-fired, non-disruptive cycle nudge.
+  if (i.lastBlockStartAt === 0) return { action: "none", reason: "no-panel-surface" };
   if (!i.reloadTried) return { action: "reload", reason: "escalate" };
   if (i.now - i.toastShownAt >= k.toastCooldownMs) return { action: "toast", reason: "escalate" };
   return { action: "none", reason: "cooldown" };
